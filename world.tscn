@@ -1,0 +1,30 @@
+[gd_scene format=3 uid="uid://dfk4lxtyfoovc"]
+
+[ext_resource type="Script" uid="uid://cdv2nryuirpkp" path="res://world.gd" id="1_f3sb7"]
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_f3sb7"]
+size = Vector2(1, 1)
+
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_f3sb7"]
+sky_horizon_color = Color(0.66224277, 0.6717428, 0.6867428, 1)
+ground_horizon_color = Color(0.66224277, 0.6717428, 0.6867428, 1)
+
+[sub_resource type="Sky" id="Sky_fj7yv"]
+sky_material = SubResource("ProceduralSkyMaterial_f3sb7")
+
+[sub_resource type="Environment" id="Environment_tlwt5"]
+background_mode = 2
+sky = SubResource("Sky_fj7yv")
+
+[node name="World" type="Node" unique_id=2017441873]
+script = ExtResource("1_f3sb7")
+face = SubResource("PlaneMesh_f3sb7")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=544244560]
+environment = SubResource("Environment_tlwt5")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=2108164722]
+transform = Transform3D(-0.8660254, -0.43301278, 0.25, 0, 0.49999997, 0.86602545, -0.50000006, 0.75, -0.43301266, 0, 0, 0)
+shadow_enabled = true
+
+[node name="Terrain" type="MeshInstance3D" parent="." unique_id=1744683949]
