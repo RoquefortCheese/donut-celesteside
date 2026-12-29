@@ -11,15 +11,17 @@ class_name World
 
 const boxlen := 32
 const sidebox := 8
-const boxfreq := 0.25
-const floorheight := 4
-const floorquant := 6
+const boxfreq := 0.3125
+const floorheight := 6
+const floorquant := 8
 const iterquant := 32
+const hatchradius := 6
 const minarea := 256
 const boxquant := int(sidebox ** 2 * boxfreq)
 const sidelen := boxlen * sidebox
 const height := (floorheight + 1) * floorquant + 1
 
+var boxmap: Dictionary[Vector3, bool]
 var allrooms: Array[Array]  # supposed to be an Array[Array[Array[Vector2]]] but no nested types :(
 var conexiones: Array[Array]  # supposed to be an Array[Array[Vector2]] but no nested types :(
 var floormaps: Array[Dictionary]  # supposed to be an Array[Dictionary[Vector2, bool]] but no nested types :(
@@ -27,24 +29,20 @@ var voxmap: Dictionary[Vector3, bool]
 
 func generate() -> void:
 	terragen()
-	#manifest()
-
-func terragen() -> void:
-	print("i am a f-cking architect")
-	placerooms()
-	print("i'm just stuck selling shit furniture")
-	connectrooms()
-	print("because someone won't get off their fat f-cking -ss")
-	genrooms()
-	print("and help me")
-	buildrooms()
-	print("(it is my house, by the way)")
-	backrooms()
+	manifest()
 	print("(i'm the one paying for it)")
 
+func terragen() -> void:
+	placerooms()
+	floodrooms()
+	connectrooms()
+	genrooms()
+	buildrooms()
+
 func placerooms() -> void:
+	boxmap = Util.boolgrid3D(sidebox, floorquant)
 	for flour in floorquant:
-		var boxes := Util.boolgrid(sidebox)
+		var boxes := Util.boolgrid2D(sidebox)
 		var quota := boxquant
 		if flour:
 			for room: Array[Vector2] in allrooms[flour - 1]:
@@ -63,8 +61,27 @@ func placerooms() -> void:
 						boxes[box] = false
 						break
 			quota -= 1
-		var rooms := Util.floodfill(boxes)
+		for box in boxes:
+			if not boxes[box]:
+				boxmap[Util.posheight(box, flour)] = false
+		var rooms := Util.floodfill2D(boxes)
 		allrooms.append(rooms)
+
+func floodrooms() -> void:
+	var flooded := Util.floodfill3D(boxmap)
+	flooded.shuffle()
+	var largestflood: Array[Vector3]
+	for flood in flooded:
+		if flood.size() > largestflood.size():
+			largestflood = flood
+	for flour in floorquant:
+		var deleting: Array[Array]
+		for room in allrooms[flour]:
+			var firstbox := Util.posheight(room[0], flour)
+			if firstbox not in largestflood:
+				deleting.append(room)
+		for room in deleting:
+			allrooms[flour].erase(room)
 
 func connectrooms() -> void:
 	for flour in floorquant - 1:
@@ -83,33 +100,32 @@ func connectrooms() -> void:
 
 func genrooms() -> void:
 	for flour in floorquant:
-		print("... it's like trying to describe a dog")
-		var grid := Util.boolgrid(sidelen)
+		var grid := Util.boolgrid2D(sidelen)
 		for room in allrooms[flour]:
-			print("... to someone who's never seen a dog before")
 			var interior: Dictionary[Vector2, bool]
+			var largestflood: Array[Vector2]
 			var hatches: Array[Vector2]
 			for confloor in range(max(0, flour - 1), min(floorquant - 2, flour) + 1):
 				for connection in conexiones[confloor]:
 					if floor(connection / boxlen) in room:
 						hatches.append(connection)
+			var wallprob := 0.51
 			while true:
-				print("... they'll get some things right")
+				wallprob = max(wallprob - 0.01, 0)
 				var active: Dictionary[Vector2, bool]
 				for box: Vector2 in room:
 					for x in boxlen:
 						for y in boxlen:
 							var tile := box * boxlen + Vector2(x, y)
-							interior[tile] = randf() < 0.5
+							interior[tile] = randf() < wallprob
 							active[tile] = true
 				for hatch in hatches:
-					for x in range(-4, 5):
-						for y in range(-4, 5):
+					for x in range(-hatchradius, hatchradius + 1):
+						for y in range(-hatchradius, hatchradius + 1):
 							var point := hatch + Vector2(x, y)
 							if point in interior:
 								interior[point] = false
 				for iteration in iterquant:
-					#print("... but the devil's in the details")
 					var newactive: Dictionary[Vector2, bool]
 					var changes: Array[Vector2]
 					for tile in active:
@@ -118,7 +134,7 @@ func genrooms() -> void:
 							var ntile := tile + disp
 							if ntile not in interior or interior[ntile]:
 								neighbors += 1
-						var togglestate := neighbors >= 3
+						var togglestate := neighbors >= Util.threshold
 						if togglestate != interior[tile]:
 							changes.append(tile)
 							for disp in Util.plussign:
@@ -128,27 +144,29 @@ func genrooms() -> void:
 					for tile in changes:
 						interior[tile] = not interior[tile] or iteration == iterquant - 1
 					active = newactive
-				var flooded := Util.floodfill(interior)
+				var flooded := Util.floodfill2D(interior)
 				if not flooded:
-					print("... ... you don't understand")
+					print("you don't understand")
 					continue
 				flooded.shuffle()
-				var largestflood: Array[Vector2]
+				largestflood = []
 				for flood in flooded:
 					if flood.size() > largestflood.size():
 						largestflood = flood
 				if largestflood.size() < minarea:
-					print("... ... it's every place that ever was")
+					print("it's massive in there")
+					continue
 				var connective := true
 				for hatch in hatches:
 					if hatch not in largestflood:
 							connective = false
 				if not connective:
-					print("... ... it's massive in there")
+					print("it's every place that ever was")
 					continue
+				print(wallprob)
 				break
-			for tile in interior:
-				grid[tile] = interior[tile]
+			for tile in largestflood:
+				grid[tile] = false
 		floormaps.append(grid)
 
 func buildrooms() -> void:
@@ -168,7 +186,7 @@ func buildrooms() -> void:
 					for y in range(groundlevel + 1, groundlevel + floorheight + 1):
 						voxmap[Vector3(x, y, z)] = wall
 
-func backrooms() -> void:
+func manifest() -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for point in voxmap:
