@@ -1,9 +1,14 @@
 [gd_scene format=3 uid="uid://dfk4lxtyfoovc"]
 
 [ext_resource type="Script" uid="uid://cdv2nryuirpkp" path="res://world.gd" id="1_f3sb7"]
+[ext_resource type="Shader" uid="uid://dp1sy7i7w65w8" path="res://terrain.gdshader" id="2_fj7yv"]
 
 [sub_resource type="PlaneMesh" id="PlaneMesh_f3sb7"]
 size = Vector2(1, 1)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_f3sb7"]
+render_priority = 0
+shader = ExtResource("2_fj7yv")
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_f3sb7"]
 sky_horizon_color = Color(0.66224277, 0.6717428, 0.6867428, 1)
@@ -13,18 +18,30 @@ ground_horizon_color = Color(0.66224277, 0.6717428, 0.6867428, 1)
 sky_material = SubResource("ProceduralSkyMaterial_f3sb7")
 
 [sub_resource type="Environment" id="Environment_tlwt5"]
-background_mode = 2
+background_mode = 1
 sky = SubResource("Sky_fj7yv")
+ambient_light_source = 2
+ambient_light_color = Color(1, 1, 1, 1)
+ambient_light_energy = 0.4
 
 [node name="World" type="Node" unique_id=2017441873]
 script = ExtResource("1_f3sb7")
 face = SubResource("PlaneMesh_f3sb7")
+terramat = SubResource("ShaderMaterial_f3sb7")
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=544244560]
 environment = SubResource("Environment_tlwt5")
 
-[node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=2108164722]
-transform = Transform3D(-0.8660254, -0.43301278, 0.25, 0, 0.49999997, 0.86602545, -0.50000006, 0.75, -0.43301266, 0, 0, 0)
-shadow_enabled = true
+[node name="Suns" type="Node3D" parent="." unique_id=30100800]
+
+[node name="SunOne" type="DirectionalLight3D" parent="Suns" unique_id=31870315]
+transform = Transform3D(0.8660254, -0.25, 0.4330127, 0, 0.8660254, 0.5, -0.5, -0.4330127, 0.75, 0, 0, 0)
+light_energy = 0.3
+sky_mode = 1
+
+[node name="SunTwo" type="DirectionalLight3D" parent="Suns" unique_id=591840241]
+transform = Transform3D(-0.7071068, 0.49999994, -0.49999994, 0, 0.70710677, 0.70710677, 0.7071067, 0.5, -0.5, 0, 0, 0)
+light_energy = 0.3
+sky_mode = 1
 
 [node name="Terrain" type="MeshInstance3D" parent="." unique_id=1744683949]

@@ -3,12 +3,6 @@ class_name World
 
 @export var face: PlaneMesh
 
-# TODO for procgen:
-	# make everything feel bigger
-		# higher ceilings
-		# larger ca radius?
-	# add a mesh for goog's sake
-
 const boxlen := 32
 const sidebox := 8
 const boxfreq := 0.3125
@@ -26,6 +20,8 @@ var allrooms: Array[Array]  # supposed to be an Array[Array[Array[Vector2]]] but
 var conexiones: Array[Array]  # supposed to be an Array[Array[Vector2]] but no nested types :(
 var floormaps: Array[Dictionary]  # supposed to be an Array[Dictionary[Vector2, bool]] but no nested types :(
 var voxmap: Dictionary[Vector3, bool]
+
+@export var terramat: ShaderMaterial
 
 func generate() -> void:
 	terragen()
@@ -170,32 +166,29 @@ func genrooms() -> void:
 		floormaps.append(grid)
 
 func buildrooms() -> void:
-	for flour in floorquant + 1:
-		for x in range(-1, sidelen + 1):
-			for z in range(-1, sidelen + 1):
+	for flour in floorquant:
+		for x in sidelen:
+			for z in sidelen:
 				var groundlevel := flour * (floorheight + 1)
 				var tile := Vector2(x, z)
 				var groundpoint := Util.posheight(tile, groundlevel)
 				voxmap[groundpoint] = true
-				if flour != floorquant and flour != 0 and tile in conexiones[flour - 1]:
+				if flour != 0 and tile in conexiones[flour - 1]:
 					voxmap[groundpoint] = false
-				if flour != floorquant:
-					var wall = true
-					if tile in floormaps[flour]:
-						wall = floormaps[flour][tile]
-					for y in range(groundlevel + 1, groundlevel + floorheight + 1):
-						voxmap[Vector3(x, y, z)] = wall
+				var wall = floormaps[flour][tile]
+				for y in range(groundlevel + 1, groundlevel + floorheight + 1):
+					voxmap[Vector3(x, y, z)] = wall
 
 func manifest() -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for point in voxmap:
-		if voxmap[point]:
+		if not voxmap[point]:
 			for cardinal in Util.cardinals3D:
 				var npoint := point + cardinal
-				if npoint not in voxmap or not voxmap[npoint]:
+				if npoint not in voxmap or voxmap[npoint]:
 					var origin := point + Vector3.ONE * 0.5 + cardinal * 0.5
-					var basis := Util.bases[cardinal]
+					var basis := Util.bases[-cardinal]
 					st.append_from(face, 0, Transform3D(basis, origin))
-	st.set_material(StandardMaterial3D.new())
+	st.set_material(terramat)
 	$Terrain.mesh = st.commit()
